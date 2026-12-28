@@ -55,6 +55,27 @@ jobs:
       - name: Expo prebuild
         run: npx expo prebuild --platform android --no-install
 
+      - name: Patch gradle.properties and signing
+        run: |
+          cd android
+          # ۱. افزایش حافظه Gradle برای جلوگیری از خطای OutOfMemory
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m/' gradle.properties
+          # ۲. اطمینان از وجود خط جدید در پایان فایل
+          printf '\n' >> gradle.properties
+          # ۳. اضافه کردن تنظیمات امضای Release با کلید موقت
+          cat >> gradle.properties << 'EOF'
+          MYAPP_RELEASE_STORE_FILE=release.keystore
+          MYAPP_RELEASE_STORE_PASSWORD=arexir2024
+          MYAPP_RELEASE_KEY_ALIAS=arexir
+          MYAPP_RELEASE_KEY_PASSWORD=arexir2024
+          EOF
+          # ۴. ساخت کلید موقت (فقط برای بیلد در گیت‌هاب)
+          keytool -genkeypair -v -keystore release.keystore -alias arexir -keyalg RSA -keysize 2048 -validity 10000 -storepass arexir2024 -keypass arexir2024 -dname "CN=AREXIR, OU=Dev, O=AREXIR, L=Tehran, S=Tehran, C=IR"
+          # ۵. پچ کردن build.gradle برای استفاده از این کلید
+          sed -i 's/signingConfig signingConfigs.debug/signingConfig signingConfigs.release/g' app/build.gradle
+          # ۶. اضافه کردن کانفیگ امضا به build.gradle
+          sed -i '/signingConfigs {/a \        release {\n            storeFile file(MYAPP_RELEASE_STORE_FILE)\n            storePassword MYAPP_RELEASE_STORE_PASSWORD\n            keyAlias MYAPP_RELEASE_KEY_ALIAS\n            keyPassword MYAPP_RELEASE_KEY_PASSWORD\n        }' app/build.gradle
+
       - name: Build Release APK
         run: |
           cd android
