@@ -20,15 +20,13 @@ jobs:
 
       - name: Unzip project
         run: |
-          ls -la
           unzip -o -q *.zip
           if [ ! -f package.json ]; then
             PKG=$(find . -maxdepth 3 -name package.json | head -n 1)
             DIR=$(dirname "$PKG")
             cp -r "$DIR"/* .
-            cp -r "$DIR"/.[!.]* . 2>/dev/null || true
           fi
-          ls -la package.json app.json
+          ls -la package.json app.json assets
 
       - name: Install dependencies
         run: npm install --legacy-peer-deps
